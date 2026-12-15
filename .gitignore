@@ -6,6 +6,8 @@ outputs/*
 !*/.gitkeep
 !checkpoints/google/.gitkeep
 
+/checkpoints/
+
 # Python
 __pycache__/
 *.pyc
@@ -13,3 +15,5 @@ __pycache__/
 
 
 logs/*
+
+data.zip

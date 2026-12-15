@@ -15,7 +15,7 @@ from pathlib import Path
 
 import tensorflow as tf
 
-from src.data.preprocessing import preprocess_for_eval, preprocess_for_train
+from src.data.preprocessing import CENTRAL_FRACTION, preprocess_for_eval, preprocess_for_eval_timm, preprocess_for_train
 
 NUM_VALIDATION_IMAGES = 50000
 NUM_TRAIN_IMAGES = 1281167
@@ -66,16 +66,24 @@ class ImageNetValDataset:
         image_size: Model input resolution (e.g. 224).
         batch_size: Images per batch.
         label_offset: Value subtracted from the slim labels (0 for 1001 classes, 1 for 1000 classes).
+        preprocessing: "slim" (slim Inception eval crop, default) or "timm" (`preprocess_for_eval_timm`,
+            for timm-trained weights); both return images in [-1, 1].
+        crop_pct: timm center-crop fraction (used when preprocessing == "timm").
+        interpolation: timm resize method (used when preprocessing == "timm").
     """
 
     def __init__(self, source: str, tfrecord_dir: str, jpeg_dir: str, image_size: int, batch_size: int,
-                 label_offset: int = 0):
+                 label_offset: int = 0, preprocessing: str = "slim", crop_pct: float = CENTRAL_FRACTION,
+                 interpolation: str = "bicubic"):
         self.source = source
         self.tfrecord_dir = Path(tfrecord_dir)
         self.jpeg_dir = Path(jpeg_dir)
         self.image_size = image_size
         self.batch_size = batch_size
         self.label_offset = label_offset
+        self.preprocessing = preprocessing
+        self.crop_pct = crop_pct
+        self.interpolation = interpolation
 
     def __len__(self) -> int:
         """Return the number of validation images (50,000)."""
@@ -122,7 +130,7 @@ class ImageNetValDataset:
                                 num_parallel_calls=tf.data.AUTOTUNE)
 
     def decode_and_preprocess(self, encoded_jpeg: tf.Tensor, label: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor]:
-        """Decode one JPEG, apply slim's eval preprocessing and shift the label.
+        """Decode one JPEG, apply slim's (or timm's) eval preprocessing and shift the label.
 
         Args:
             encoded_jpeg: JPEG bytes, shape [] string.
@@ -131,6 +139,11 @@ class ImageNetValDataset:
         Returns:
             image [S, S, 3] float32 in [-1, 1] and label [] int64 minus label_offset.
         """
+        if self.preprocessing == "timm":
+            # PIL decodes with libjpeg's accurate integer IDCT; TF's default is the fast IDCT.
+            image = tf.io.decode_jpeg(encoded_jpeg, channels=3, dct_method="INTEGER_ACCURATE")  # [H, W, 3] uint8
+            image = preprocess_for_eval_timm(image, self.image_size, self.crop_pct, self.interpolation)
+            return image, label - self.label_offset
         image = tf.io.decode_jpeg(encoded_jpeg, channels=3)                     # [H, W, 3] uint8
         image = preprocess_for_eval(image, self.image_size)                     # [S, S, 3] float32
         return image, label - self.label_offset
