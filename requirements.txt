@@ -1,0 +1,31 @@
+# MobileNet V1/V2/V3 project on TensorFlow 2.x
+# Env: conda env `ml_final` (Python 3.10)
+# Install: conda run -n ml_final pip install -r requirements.txt
+
+# Core: TensorFlow with GPU support (pip installs CUDA 12.x and cuDNN 9 automatically)
+tensorflow[and-cuda]==2.22.0
+keras>=3.12.0,<3.13
+
+# Original Google TF-slim checkpoints (run via tf.compat.v1)
+tf-slim==1.1.0
+
+# 8-bit quantization (QAT / pruning); needs Keras 2 via tf-keras matching the TF version
+tensorflow-model-optimization==0.8.1
+tf-keras==2.22.0
+
+# TFLite inference and CPU latency benchmark
+ai-edge-litert==2.4.1
+
+# Data loading and image processing
+tensorflow-datasets==4.9.10
+numpy==2.2.6
+pillow
+opencv-python
+huggingface_hub==2.7.0    # `hf download` for ImageNet validation (ILSVRC/imagenet-1k)
+
+# Utilities: config, progress bar, plots, result tables, metrics
+pyyaml
+tqdm
+matplotlib
+pandas
+scikit-learn

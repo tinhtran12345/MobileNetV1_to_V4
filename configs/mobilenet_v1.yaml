@@ -1,0 +1,25 @@
+# Experiment config for mobilenet_v1
+model:
+  name: mobilenet_v1
+  source: custom # custom | keras_applications
+  width_multiplier: 1.0
+  input_size: 224
+  num_classes: 1001 # ImageNet 1000 classes + background (Google checkpoints)
+
+data:
+  source: jpeg # tfrecord | jpeg (same 50,000 ImageNet val images)
+  tfrecord_dir: data/imagenet/tfrecord
+  jpeg_dir: data/imagenet/val
+  batch_size: 64
+  label_offset: 0 # 0 for 1001-class models (Google checkpoints), 1 for 1000-class models
+
+eval:
+  weights: checkpoints/google/mobilenet_v1/mobilenet_v1_1.0_224/mobilenet_v1_1.0_224.ckpt
+# checkpoints/google/mobilenet_v1/mobilenet_v1_1.0_224_quant/mobilenet_v1_1.0_224.ckpt
+train:
+  epochs: null
+  learning_rate: null
+  optimizer: null
+  mixed_precision: true
+
+output_dir: outputs/mobilenet_v1
