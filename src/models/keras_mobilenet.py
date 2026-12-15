@@ -20,7 +20,7 @@ from pathlib import Path
 import keras
 
 from src.data.datasets import ImageNetValDataset
-from src.evaluate import evaluate_model
+from src.eval.evaluate import evaluate_model
 
 SUPPORTED_MODELS = (
     "mobilenet_v1",

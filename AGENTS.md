@@ -5,7 +5,7 @@ These instructions apply throughout this project.
 ## Project Context
 
 - Task: Implement, run, and compare the MobileNet model families (V1, V2, V3) on concrete tasks and applications such as image segmentation and object detection.
-- Env: conda env `ml_final` (Python 3.10), TensorFlow 2.22.0 + Keras 3; packages pinned in `requirements.txt` (`tf-keras` only for quantization code). Run from the project root as a module (imports use `src.`): `conda run -n ml_final python -m src.<module> --config configs/<model>.yaml`, e.g. `python -m src.evaluate`. Code that imports Google's slim nets needs `PYTHONPATH=third_party/tf_models/research/slim`. tf_slim 1.1.0 on TF 2.22 needs two workarounds: set `tensorflow.python.framework.ops.Tensor = tf.Tensor` before importing tf_slim, and use `slim.batch_norm` with `updates_collections=None` (fused path).
+- Env: conda env `ml_final` (Python 3.10), TensorFlow 2.22.0 + Keras 3; packages pinned in `requirements.txt` (`tf-keras` only for quantization code). Run from the project root as a module (imports use `src.`): `conda run -n ml_final python -m src.<module> --config configs/<model>.yaml`, e.g. `python -m src.eval.evaluate`. Code that imports Google's slim nets needs `PYTHONPATH=third_party/tf_models/research/slim`. tf_slim 1.1.0 on TF 2.22 needs two workarounds: set `tensorflow.python.framework.ops.Tensor = tf.Tensor` before importing tf_slim, and use `slim.batch_norm` with `updates_collections=None` (fused path).
 - Layout:
 
   ```text
@@ -39,8 +39,10 @@ These instructions apply throughout this project.
   │   ├── utils/
   │   │   ├── metrics.py           # TopKAccuracy (top-1 / top-5)
   │   │   └── seed.py              # Empty placeholder
-  │   ├── evaluate.py              # ImageNet top-1 / top-5 eval from a config (--weights, --source, --max_batches)
-  │   └── train.py                 # Placeholder (docstring only)
+  │   ├── eval/
+  │   │   └── evaluate.py          # ImageNet top-1 / top-5 eval from a config (--weights, --source, --max_batches)
+  │   └── train/
+  │       └── train.py             # Placeholder (docstring only)
   ├── outputs/                     # Run results, e.g. outputs/<model>/eval_<source>.json (not committed)
   ├── logs/                        # Daily change logs
   ├── requirements.txt             # Pinned packages

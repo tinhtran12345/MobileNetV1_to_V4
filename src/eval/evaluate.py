@@ -6,8 +6,8 @@ label minus labels_offset (see src/utils/metrics.py).
 https://github.com/tensorflow/models/blob/bdd08ddf6f23b0ee43f18dc3c531b0ca3daff9cd/research/slim/eval_image_classifier.py
 
 Run (from the project root):
-    conda run -n ml_final python -m src.evaluate --config configs/mobilenet_v2.yaml --weights <file>.weights.h5
-    conda run -n ml_final python -m src.evaluate --config configs/mobilenet_v1.yaml --source jpeg --max_batches 10
+    conda run -n ml_final python -m src.eval.evaluate --config configs/mobilenet_v2.yaml --weights <file>.weights.h5
+    conda run -n ml_final python -m src.eval.evaluate --config configs/mobilenet_v1.yaml --source jpeg --max_batches 10
 
 Results are printed and saved to <output_dir>/eval_<source>_<YYYY-MM-DD_HH-MM>.json.
 """
