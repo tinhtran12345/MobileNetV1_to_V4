@@ -59,7 +59,9 @@ These instructions apply throughout this project.
   └── README.md                    # Setup and run commands
   ```
 
-## Project Skill
+## Project Skills
 
-- Before working on a task, read `.agents/skills/coding-standards/SKILL.md` from disk and follow its applicable instructions. Read it again when beginning a new task so edits made during an existing chat are included.
-- That skill file is the single maintained source for coding conventions (naming, defensive checks, tensor shape annotations, type hints) and change-log rules (when to log, entry format, Sources, Estimate context). Do not duplicate those rules here.
+- Before working on a task, read these skill files from disk and follow their applicable instructions. Read them again when beginning a new task so edits made during an existing chat are included:
+  - `.agents/skills/plan-before-execute/SKILL.md`: workflow for tasks that change code, files, or project state (confirm context, propose a plan, wait for explicit approval, then execute).
+  - `.agents/skills/coding-standards/SKILL.md`: coding conventions and change-log rules.
+- Each skill file is the single maintained source for its rules: `plan-before-execute` for when and how to plan and get approval; `coding-standards` for coding conventions (naming, defensive checks, tensor shape annotations, type hints) and change-log rules (when to log, entry format, Sources, Estimate context). Do not duplicate those rules here.
