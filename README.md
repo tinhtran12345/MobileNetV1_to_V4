@@ -221,6 +221,24 @@ conda run -n ml_final python -m src.tools.eval_tflite \
     --source tfrecord
 ```
 
+### Classification Efficiency Benchmark (Parameters, GMACs, GPU & CPU Latency) & Summary Table
+
+Measures batch-1 single-image inference latency (`median_ms`, `p90_ms`, `mean_ms` on GPU and CPU), frozen-graph FLOPs/GMACs, and parameter counts for MobileNet V1–V4 classifiers (`outputs/<model>/benchmark.json`), then merges them with Top-1 / Top-5 accuracy (`outputs/cls_summary.md` and `outputs/cls_summary.csv`):
+
+```bash
+# Benchmark a single V1-V3 or V4 classifier
+conda run -n ml_final python -m src.eval.benchmark_classification --model mobilenet_v2 --alpha 1.0 --input_size 224
+conda run -n ml_final python -m src.eval.benchmark_classification \
+    --converted_dir checkpoints/garden/mobilenet_v4/mobilenetv4_conv_small.e2400_r224_in1k
+
+# Benchmark via batch script (groups: main | v1 | v2 | v3 | v4 | all)
+bash scripts/benchmark_cls.sh main
+CUDA_VISIBLE_DEVICES=1 bash scripts/benchmark_cls.sh all
+
+# Generate combined Top-1 / Top-5 + Params / GMACs / Latency comparison table
+conda run -n ml_final python -m src.eval.summarize_classification
+```
+
 ---
 
 ## 5. Device Selection (`--device`)

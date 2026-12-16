@@ -60,16 +60,19 @@ These instructions apply throughout this project.
   │   ├── eval/
   │   │   ├── evaluate.py                   # ImageNet top-1 / top-5 eval of slim-port models from a config; all eval scripts take --device
   │   │   ├── evaluate_keras_mobilenet.py   # ImageNet eval of keras.applications MobileNet V1/V2/V3 (--model, --alpha, --input_size)
-  │   │   └── evaluate_garden_mobilenet_v4.py  # ImageNet eval of Model Garden MobileNetV4 (--converted_dir | --model_id)
+  │   │   ├── evaluate_garden_mobilenet_v4.py  # ImageNet eval of Model Garden MobileNetV4 (--converted_dir | --model_id)
+  │   │   ├── benchmark_classification.py   # Classification params, TF profiler GMACs/FLOPs, and batch-1 GPU/CPU latency (V1-V4)
+  │   │   └── summarize_classification.py   # Aggregate outputs/{keras,garden}_*/{eval_*,benchmark}.json into cls_summary.{md,csv}
   │   └── train/
   │       └── train.py             # Placeholder (docstring only)
   ├── scripts/
   │   ├── eval_keras_mobilenet_v{1,2,3}.sh  # ImageNet eval per keras.applications pretrained config (<config> | all)
   │   ├── eval_garden_mobilenet_v4.sh       # ImageNet-1k eval per converted timm MobileNetV4 checkpoint (<config> | all)
+  │   ├── benchmark_cls.sh                  # Benchmark classification params, GMACs, and GPU/CPU latency (main | v1 | v2 | v3 | v4 | all)
   │   ├── train_seg.sh                      # Train PASCAL VOC 2012 LR-ASPP segmentation configs (<config> | all)
   │   ├── eval_seg.sh                       # Evaluate PASCAL VOC 2012 val mIoU (<config> | all)
   │   └── benchmark_seg.sh                  # Benchmark segmentation params, GMACs, and GPU/CPU latency (<config> | all)
-  ├── outputs/                     # Run results, e.g. outputs/<model>/eval_*.json, outputs/seg_<model>/, outputs/seg_summary.{md,csv} (not committed)
+  ├── outputs/                     # Run results, e.g. outputs/<model>/{eval_*,benchmark}.json, outputs/{cls,seg}_summary.{md,csv} (not committed)
   ├── logs/                        # Daily change logs (not committed)
   ├── requirements.txt             # Pinned packages
   └── README.md                    # Setup and run commands
