@@ -24,6 +24,7 @@ from tqdm import tqdm
 from src.data.datasets import ImageNetValDataset
 from src.models.build_model import build_model
 from src.utils.checkpoint import load_model_weights
+from src.utils.device import DEVICE_CHOICES, configure_device
 from src.utils.metrics import SlimClassificationMetrics
 
 
@@ -31,7 +32,7 @@ def parse_args() -> argparse.Namespace:
     """Parse command-line arguments.
 
     Returns:
-        Namespace with config, weights, source and max_batches.
+        Namespace with config, weights, source, max_batches and device.
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, required=True, help="Experiment YAML in configs/")
@@ -40,6 +41,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", choices=["tfrecord", "jpeg"], default=None,
                         help="Dataset source; overrides data.source in the config")
     parser.add_argument("--max_batches", type=int, default=None, help="Evaluate only the first N batches (quick check)")
+    parser.add_argument("--device", choices=DEVICE_CHOICES, default="auto",
+                        help="auto: GPU if available; gpu: require a GPU; cpu: hide all GPUs")
     return parser.parse_args()
 
 
@@ -74,6 +77,8 @@ def evaluate_model(model, dataset: ImageNetValDataset, max_batches: int | None) 
 def main() -> None:
     """Build the model and dataset from the config, evaluate, print and save the results."""
     args = parse_args()
+    device_name = configure_device(args.device)
+    print(f"Running on {device_name}")
     config = yaml.safe_load(args.config.read_text())
     data_config = config["data"]
     source = args.source or data_config["source"]
@@ -88,7 +93,8 @@ def main() -> None:
                                  batch_size=data_config["batch_size"], label_offset=data_config["label_offset"])
     results = evaluate_model(model, dataset, args.max_batches)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
-    results.update(model=model.name, source=source, weights=str(weights_path), timestamp=timestamp)
+    results.update(model=model.name, source=source, weights=str(weights_path), device=device_name,
+                   timestamp=timestamp)
 
     print(f"{model.name} [{source}] top1={results['top1']:.2f}% top5={results['top5']:.2f}% "
           f"on {results['num_samples']} images ({results['images_per_second']:.0f} img/s)")

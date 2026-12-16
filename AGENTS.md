@@ -42,9 +42,10 @@ These instructions apply throughout this project.
   │   │   └── convert_timm_mobilenet_v4.py  # timm MobileNetV4 safetensors -> Model Garden .weights.h5 (--timm_names | --all)
   │   ├── utils/
   │   │   ├── metrics.py           # TopKAccuracy (top-1 / top-5)
+  │   │   ├── device.py            # configure_device: --device auto | gpu | cpu (hide GPUs before building the model)
   │   │   └── seed.py              # Empty placeholder
   │   ├── eval/
-  │   │   ├── evaluate.py          # ImageNet top-1 / top-5 eval from a config (--weights, --source, --max_batches)
+  │   │   ├── evaluate.py          # ImageNet top-1 / top-5 eval from a config (--weights, --source, --max_batches); all eval scripts take --device
   │   │   ├── evaluate_keras_mobilenet.py  # ImageNet eval of keras.applications MobileNet V1/V2/V3 (--model, --alpha)
   │   │   └── evaluate_garden_mobilenet_v4.py  # ImageNet eval of Model Garden MobileNetV4 (--converted_dir | --model_id)
   │   └── train/

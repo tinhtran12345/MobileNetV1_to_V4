@@ -33,6 +33,7 @@ from src.models.garden_mobilenet_v4 import (
     build_garden_mobilenet_v4,
     load_garden_weights,
 )
+from src.utils.device import DEVICE_CHOICES, configure_device
 
 
 def parse_args() -> argparse.Namespace:
@@ -40,7 +41,7 @@ def parse_args() -> argparse.Namespace:
 
     Returns:
         Namespace with converted_dir / model_id, weights, input_size, num_classes, input_normalization,
-        preprocessing, crop_pct, source, data directories, batch_size, max_batches and output_dir.
+        preprocessing, crop_pct, source, data directories, batch_size, max_batches, device and output_dir.
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     model_group = parser.add_mutually_exclusive_group(required=True)
@@ -65,6 +66,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--jpeg_dir", type=str, default="data/imagenet/val", help="JPEG synset folder directory")
     parser.add_argument("--batch_size", type=int, default=64, help="Evaluation batch size")
     parser.add_argument("--max_batches", type=int, default=None, help="Evaluate only the first N batches")
+    parser.add_argument("--device", choices=DEVICE_CHOICES, default="auto",
+                        help="auto: GPU if available; gpu: require a GPU; cpu: hide all GPUs")
     parser.add_argument("--output_dir", type=Path, default=None, help="Override output directory for JSON results")
     return parser.parse_args()
 
@@ -116,6 +119,8 @@ def resolve_model_settings(args: argparse.Namespace) -> dict:
 def main() -> None:
     """Build a Model Garden MobileNetV4, load its weights, evaluate on ImageNet val, and save JSON results."""
     args = parse_args()
+    device_name = configure_device(args.device)
+    print(f"Running on {device_name}")
     settings = resolve_model_settings(args)
     model = build_garden_mobilenet_v4(
         settings["model_id"], input_size=settings["input_size"], num_classes=settings["num_classes"],
@@ -137,7 +142,7 @@ def main() -> None:
     results.update(model=settings["name"], source=args.source, weights=str(settings["weights"]),
                    input_size=settings["input_size"], preprocessing=settings["preprocessing"],
                    crop_pct=settings["crop_pct"], input_normalization=settings["input_normalization"],
-                   num_params=model.count_params(), timestamp=timestamp)
+                   num_params=model.count_params(), device=device_name, timestamp=timestamp)
 
     print(f"{settings['name']} [{args.source}, {settings['preprocessing']}] top1={results['top1']:.2f}% "
           f"top5={results['top5']:.2f}% on {results['num_samples']} images ({results['images_per_second']:.0f} img/s)")
