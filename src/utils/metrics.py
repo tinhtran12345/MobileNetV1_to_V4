@@ -1,4 +1,4 @@
-"""Classification metrics of slim's eval_image_classifier.py, accumulated over batches.
+"""Evaluation metrics: slim classification (Top-1 / Top-5) and semantic-segmentation mIoU.
 
 Original metric definitions (tensorflow/models, commit bdd08dd):
 https://github.com/tensorflow/models/blob/bdd08ddf6f23b0ee43f18dc3c531b0ca3daff9cd/research/slim/eval_image_classifier.py#L161-L168
@@ -84,4 +84,51 @@ class SlimClassificationMetrics:
             "top1": 100.0 * self.num_accuracy_hits / self.num_samples,
             f"top{self.recall_k}": 100.0 * self.num_recall_hits / self.num_samples,
             "num_samples": self.num_samples,
+        }
+
+
+class MeanIoU:
+    """Accumulate a semantic-segmentation confusion matrix and report mIoU / pixel accuracy.
+
+    Pixels whose label equals `ignore_label` (void / boundary, padding) are skipped. Per-class
+    IoU = TP / (TP + FP + FN); mIoU averages it over the classes that occur in the ground truth or in
+    the predictions (union > 0), so classes absent from both are not counted as 0.
+
+    Args:
+        num_classes: Number of classes K (21 for PASCAL VOC: background + 20 objects).
+        ignore_label: Label value excluded from the metric (255 = VOC void / padding).
+    """
+
+    def __init__(self, num_classes: int, ignore_label: int = 255):
+        self.num_classes = num_classes
+        self.ignore_label = ignore_label
+        self.confusion_matrix = np.zeros((num_classes, num_classes), dtype=np.int64)  # [K, K] rows = label
+
+    def update(self, predictions: np.ndarray, labels: np.ndarray) -> None:
+        """Add one batch (or one image) of pixels.
+
+        Args:
+            predictions: Predicted class IDs, any shape (e.g. [B, H, W]), values in [0, K).
+            labels: Ground-truth class IDs, same shape, values in [0, K) or `ignore_label`.
+        """
+        valid_pixels = labels != self.ignore_label
+        flat_index = labels[valid_pixels].astype(np.int64) * self.num_classes + predictions[valid_pixels]  # [N]
+        self.confusion_matrix += np.bincount(flat_index, minlength=self.num_classes ** 2).reshape(
+            self.num_classes, self.num_classes)                                                     # [K, K]
+
+    def compute_class_iou(self) -> np.ndarray:
+        """Return per-class IoU, shape [K], NaN for classes absent from labels and predictions."""
+        true_positives = np.diag(self.confusion_matrix)                                             # [K]
+        union = self.confusion_matrix.sum(axis=0) + self.confusion_matrix.sum(axis=1) - true_positives  # [K]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.where(union > 0, true_positives / union, np.nan)
+
+    def compute(self) -> dict[str, float]:
+        """Return {"miou": ..., "pixel_accuracy": ..., "num_pixels": ...}, metrics in percent."""
+        class_iou = self.compute_class_iou()
+        num_pixels = int(self.confusion_matrix.sum())
+        return {
+            "miou": 100.0 * float(np.nanmean(class_iou)),
+            "pixel_accuracy": 100.0 * float(np.diag(self.confusion_matrix).sum()) / num_pixels,
+            "num_pixels": num_pixels,
         }

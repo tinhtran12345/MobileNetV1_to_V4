@@ -47,7 +47,8 @@ INPUT_NORMALIZATIONS = ("imagenet_mean_std", "none")
 
 
 def build_mnv4_backbone(model_id: str, input_size: int | None = None, filter_size_scale: float = 1.0,
-                        norm_epsilon: float | None = None, symmetric_padding: bool = False) -> tf_keras.Model:
+                        norm_epsilon: float | None = None, symmetric_padding: bool = False,
+                        output_stride: int | None = None) -> tf_keras.Model:
     """Build a Model Garden MobileNetV4 backbone (no classifier head).
 
     Args:
@@ -59,6 +60,9 @@ def build_mnv4_backbone(model_id: str, input_size: int | None = None, filter_siz
             pass the epsilon to the key / value norms of its KV-downsampling attention layers, so a given
             value is also written to every batch-norm layer after construction.
         symmetric_padding: True applies `apply_symmetric_padding` (needed for timm-converted weights).
+        output_stride: None (= 32) or 8 / 16: later strided blocks use stride 1 and atrous (dilated)
+            convolutions instead, keeping feature maps at S / output_stride (for segmentation).
+            Variables are unchanged, so ImageNet weights still load.
 
     Returns:
         `tf_keras` model mapping images `[B, S, S, 3]` to a dict of feature maps keyed by level:
@@ -74,6 +78,7 @@ def build_mnv4_backbone(model_id: str, input_size: int | None = None, filter_siz
         input_specs=input_specs,
         norm_momentum=model_config["norm_momentum"],
         norm_epsilon=norm_epsilon or model_config["norm_epsilon"],
+        output_stride=output_stride,
     )
     if norm_epsilon:
         for layer in backbone.submodules:
@@ -171,7 +176,8 @@ def build_garden_mobilenet_v4(model_id: str, input_size: int | None = None, num_
                               filter_size_scale: float = 1.0,
                               input_normalization: str = "imagenet_mean_std",
                               norm_epsilon: float | None = None,
-                              symmetric_padding: bool = False) -> GardenMobileNetV4:
+                              symmetric_padding: bool = False,
+                              output_stride: int | None = None) -> GardenMobileNetV4:
     """Build a Model Garden MobileNetV4 ImageNet classifier.
 
     Args:
@@ -184,6 +190,7 @@ def build_garden_mobilenet_v4(model_id: str, input_size: int | None = None, num_
         input_normalization: One of `INPUT_NORMALIZATIONS` (see `GardenMobileNetV4`).
         norm_epsilon: Batch-norm epsilon; None uses the Model Garden config value, 1e-5 for timm weights.
         symmetric_padding: True applies `apply_symmetric_padding` (needed for timm-converted weights).
+        output_stride: None (= 32) or 8 / 16, see `build_mnv4_backbone`.
 
     Returns:
         `GardenMobileNetV4` mapping images `[B, S, S, 3]` in `[-1, 1]` to logits `[B, num_classes]`,
@@ -192,7 +199,8 @@ def build_garden_mobilenet_v4(model_id: str, input_size: int | None = None, num_
     model_config = MNV4_CONFIGS[model_id]
     input_size = input_size or model_config["input_size"]
     input_specs = tf_keras.layers.InputSpec(shape=[None, input_size, input_size, 3])
-    backbone = build_mnv4_backbone(model_id, input_size, filter_size_scale, norm_epsilon, symmetric_padding)
+    backbone = build_mnv4_backbone(model_id, input_size, filter_size_scale, norm_epsilon, symmetric_padding,
+                                   output_stride)
     classifier = classification_model.ClassificationModel(
         backbone=backbone,
         num_classes=num_classes,

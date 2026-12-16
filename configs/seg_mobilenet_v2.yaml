@@ -1,0 +1,32 @@
+# PASCAL VOC 2012 semantic segmentation: mobilenet_v2 + LR-ASPP (shared recipe for every backbone)
+model:
+  backbone: mobilenet_v2    # tf_keras.applications.MobileNetV2 1.0, ImageNet weights
+  alpha: 1.0                # width multiplier
+  input_size: 512           # train crop; eval pads each image (<= 500 x 500) to 512 x 512
+  num_classes: 21           # background + 20 VOC classes (255 = void / padding, ignored)
+  head_channels: 128        # LR-ASPP high-level branch
+
+data:
+  voc_dir: data/pascal_voc  # from src/tools/download_pascal_voc.py (--data_root overrides)
+  train_split: trainaug     # 10,582 VOC 2012 + SBD images
+  eval_split: val           # 1,449 official VOC 2012 val images
+  train_batch_size: 16
+  eval_batch_size: 16
+  min_scale: 0.5            # random rescale of the original image
+  max_scale: 2.0
+  shuffle_buffer: 2000
+
+train:
+  total_steps: 30000        # ~45 epochs of trainaug at batch 16
+  steps_per_epoch: 1000     # checkpoint / log interval
+  base_learning_rate: 0.007 # DeepLab VOC recipe (batch 16)
+  warmup_steps: 1000
+  poly_power: 0.9
+  momentum: 0.9
+  weight_decay: 4.0e-5      # decoupled; biases and batch-norm parameters excluded
+  mixed_precision: true
+  seed: 0
+  verbose: 1                # Keras progress bar (2 = one line per epoch, for log files)
+  tensorboard: false        # true also writes tensorboard/ (needs: pip install tensorboard)
+
+output_dir: outputs/seg_mobilenet_v2
