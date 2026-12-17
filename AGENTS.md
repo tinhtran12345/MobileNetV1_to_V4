@@ -11,7 +11,7 @@ These instructions apply throughout this project.
   ```text
   final_project/
   ├── .agents/skills/              # Project agent skills (plan-before-execute, coding-standards)
-  ├── configs/                     # Experiment YAMLs: seg_mobilenet_{v1,v2,v3_large,v3_small,v4_conv_small,v4_conv_medium,v4_hybrid_medium}.yaml
+  ├── configs/                     # Experiment YAMLs: seg_mobilenet_{v1,v2,v3_large,v3_small,v4_conv_small,v4_conv_medium,v4_conv_large,v4_hybrid_medium,v4_hybrid_large}.yaml
   ├── data/                        # Datasets (not committed)
   │   ├── imagenet/val/            # ILSVRC-2012 val as <synset>/ILSVRC2012_val_*.JPEG (1000 x 50)
   │   ├── imagenet/tfrecord/       # Same images as slim TFRecords validation-*-of-00128 + labels.txt (labels 1..1000, 0 = background)

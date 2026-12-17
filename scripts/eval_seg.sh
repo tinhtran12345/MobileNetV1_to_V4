@@ -22,7 +22,9 @@ CONFIGS=(
     mobilenet_v3_small
     mobilenet_v4_conv_small
     mobilenet_v4_conv_medium
+    mobilenet_v4_conv_large
     mobilenet_v4_hybrid_medium
+    mobilenet_v4_hybrid_large
 )
 
 run_config() {

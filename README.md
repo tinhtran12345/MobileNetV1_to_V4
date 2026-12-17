@@ -111,7 +111,7 @@ conda run -n ml_final python -m src.tools.download_checkpoints
 
 ## 3. Running Semantic Segmentation (PASCAL VOC 2012, MobileNet V1–V4 + LR-ASPP)
 
-Seven matched experiment configs (`512x512` crop, output stride 16, shared LR-ASPP head, 30,000 steps at batch size 16, mixed precision, SGD + polynomial LR decay) live in `configs/seg_mobilenet_*.yaml`:
+Nine matched experiment configs (`512x512` crop, output stride 16, shared LR-ASPP head, 30,000 steps at batch size 16, mixed precision, SGD + polynomial LR decay) live in `configs/seg_mobilenet_*.yaml`:
 
 - `mobilenet_v1`
 - `mobilenet_v2`
@@ -119,7 +119,9 @@ Seven matched experiment configs (`512x512` crop, output stride 16, shared LR-AS
 - `mobilenet_v3_small`
 - `mobilenet_v4_conv_small`
 - `mobilenet_v4_conv_medium`
+- `mobilenet_v4_conv_large`
 - `mobilenet_v4_hybrid_medium`
+- `mobilenet_v4_hybrid_large`
 
 ### 3.1. Train
 
@@ -133,7 +135,7 @@ bash scripts/train_seg.sh mobilenet_v3_large
 # Resume an interrupted run (e.g., on Google Colab or a preemptible server)
 bash scripts/train_seg.sh mobilenet_v3_large --resume
 
-# Train all 7 MobileNet V1-V4 configs sequentially (optional --data_root override)
+# Train all 9 MobileNet V1-V4 configs sequentially (optional --data_root override)
 bash scripts/train_seg.sh all --data_root data/pascal_voc
 ```
 
@@ -159,7 +161,7 @@ bash scripts/eval_seg.sh mobilenet_v3_large
 # Evaluate a specific checkpoint or run a quick partial check
 bash scripts/eval_seg.sh mobilenet_v3_large --weights outputs/seg_mobilenet_v3_large/latest.weights.h5 --max_batches 10
 
-# Evaluate all 7 configs
+# Evaluate all 9 configs
 bash scripts/eval_seg.sh all
 ```
 
@@ -171,7 +173,7 @@ Measures parameter counts (total / backbone / LR-ASPP head), frozen-graph FLOPs 
 # Benchmark one config (measures both GPU and CPU when --device auto)
 bash scripts/benchmark_seg.sh mobilenet_v3_large
 
-# Benchmark all 7 configs
+# Benchmark all 9 configs
 bash scripts/benchmark_seg.sh all
 ```
 
