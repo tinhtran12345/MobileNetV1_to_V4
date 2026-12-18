@@ -26,11 +26,29 @@ final_project/
 │   ├── models/               # Slim ports (V1-V3), keras.applications (V1-V3), Model Garden V4, and LR-ASPP segmentation
 │   ├── eval/                 # ImageNet-1k classification evaluators
 │   ├── segmentation/         # PASCAL VOC 2012 segmentation train / evaluate / benchmark / summarize modules
+│   ├── visualization/        # Result plots & tables (classification, segmentation) and qualitative sample grids
+│   ├── deploy/               # SavedModel export, TFLite fp32/fp16/int8 conversion & benchmark, Gradio demo, HF Space
 │   ├── tools/                # Dataset builders, checkpoint downloaders, V4 weight converter, TFLite evaluator
 │   └── utils/                # Classification & mIoU metrics, device selector, slim checkpoint loader
-├── scripts/                  # Batch shell scripts for ImageNet eval and VOC segmentation experiments
-├── outputs/                  # Evaluation JSONs, trained weights, logs, and summary tables (git-ignored)
+├── scripts/                  # Shell wrappers: ImageNet eval, benchmarks, segmentation, plots, deployment
+│   └── seg/                  # Per-model segmentation runners run_<model>.sh (train -> eval -> benchmark)
+├── outputs/                  # Results (git-ignored), see "Output Layout" below
+├── report/                   # Written report (report.md, report_en.md) and its figures (git-ignored)
 └── requirements.txt          # Pinned Python dependencies
+```
+
+### Output Layout
+
+All results live directly under `outputs/` (one folder per run):
+
+```text
+outputs/
+├── keras_mobilenet_<v1|v2|v3_*>_<width>_<resolution>/   # eval_tfrecord_<date>.json, benchmark.json
+├── garden_mobilenetv4_<arch>.<recipe>_<resolution>/      # eval_tfrecord_<date>.json, benchmark.json
+├── seg_mobilenet_<backbone>/                             # config.yaml, {final,latest}.weights.h5, backup/,
+│                                                         # train_log.csv, eval.json, benchmark.json, logs/
+├── visualization/{classification,segmentation}/          # 300-DPI PNG charts + summary.{csv,md}
+└── deploy/                                               # saved_models/, tflite/, tflite_benchmark.{csv,md}, hf_space/
 ```
 
 ---
@@ -56,6 +74,8 @@ pip install --no-deps tf-models-official==2.20.0
 pip install --no-deps gin-config immutabledict pycocotools
 pip install scipy
 ```
+
+`requirements.txt` also includes `ai-edge-litert` (the TFLite interpreter) and `gradio` (the demo app) for the deployment steps in Section 6.
 
 Optional packages:
 
@@ -150,6 +170,18 @@ conda run -n ml_final python -m src.segmentation.train \
 
 Each run writes `latest.weights.h5`, `final.weights.h5`, `backup/` (for `--resume`), and `train_log.csv` into `outputs/seg_<config>/`.
 
+Alternatively, the per-model runners in `scripts/seg/` chain all three steps (train → eval → benchmark) and also save each step's terminal output to `outputs/seg_<config>/logs/<step>_<timestamp>.log`:
+
+```bash
+# Full pipeline for one backbone
+bash scripts/seg/run_mobilenet_v3_large.sh
+
+# A single step (extra flags go to that step's module)
+bash scripts/seg/run_mobilenet_v3_large.sh train --resume
+bash scripts/seg/run_mobilenet_v3_large.sh eval --max_batches 10
+bash scripts/seg/run_mobilenet_v3_large.sh benchmark --device gpu
+```
+
 ### 3.2. Evaluate (`mIoU` & Pixel Accuracy)
 
 Evaluates trained weights on all 1,449 PASCAL VOC 2012 `val` images at their original resolution (ignoring void/boundary label `255`) and writes `outputs/seg_<config>/eval.json`:
@@ -243,7 +275,74 @@ conda run -n ml_final python -m src.eval.summarize_classification
 
 ---
 
-## 5. Device Selection (`--device`)
+## 5. Result Visualization (Charts, Tables & Qualitative Samples)
+
+`scripts/plot_results.sh` reads every `eval*.json`, `benchmark.json`, and `train_log.csv` found recursively under `outputs/` and writes 300-DPI charts plus summary tables to `outputs/visualization/`:
+
+```bash
+# Classification + segmentation charts and tables (default task: all)
+bash scripts/plot_results.sh
+
+# One task at a time
+bash scripts/plot_results.sh classification
+bash scripts/plot_results.sh segmentation
+bash scripts/plot_results.sh segmentation --recompute_cost   # recount params / GMACs for seg runs without benchmark.json
+
+# Qualitative samples (run the models, GPU if available; not part of `all`)
+bash scripts/plot_results.sh classification_images           # V1-V4 top-3 predictions on ImageNet val samples
+bash scripts/plot_results.sh segmentation_images --device cpu  # V1-V4 masks on PASCAL VOC val samples
+```
+
+| Task | Outputs (`outputs/visualization/...`) |
+| --- | --- |
+| `classification` | `classification/family_v{1,2,3,4}.png`, `compare_top1_vs_{gmacs,params,latency}.png`, `compare_representatives.png`, `summary.{csv,md}` |
+| `segmentation` | `segmentation/seg_miou.png`, `seg_class_iou.png`, `seg_training_curves.png`, `seg_miou_vs_cost.png`, `seg_vs_imagenet.png`, `summary.{csv,md}`, `class_iou.csv`, `seg_cost.csv` |
+| `classification_images` | `classification/cls_samples.{png,csv}` |
+| `segmentation_images` | `segmentation/seg_samples.{png,csv}` (loads `outputs/seg_<run>/final.weights.h5`) |
+
+Use `--results_root` / `--output_dir` to read from or write to other folders (see `python -m src.visualization.<module> --help`).
+
+---
+
+## 6. Deployment (TFLite & Gradio Demo)
+
+One representative model per MobileNet family is deployed for each task (7 classifiers: V1, V2, V3-Small, V3-Large, V4 ConvSmall / ConvMedium / HybridMedium; 7 matching LR-ASPP segmentation models), as listed in `src/deploy/model_zoo.py`. All models take an RGB `[1, S, S, 3]` float32 image in `[0, 255]`. Segmentation weights are loaded from `outputs/seg_<run>/final.weights.h5` (override with `--seg_runs_dir`).
+
+```bash
+# 1-2. Export SavedModels + model cards        -> outputs/deploy/saved_models/<task>/<name>/
+bash scripts/deploy.sh export
+
+# 3. Convert to TFLite fp32 / fp16 / int8       -> outputs/deploy/tflite/<task>/<name>/{fp32,fp16,int8}.tflite
+bash scripts/deploy.sh convert
+
+# 5. CPU latency of every TFLite model (LiteRT) -> outputs/deploy/tflite_benchmark.{csv,md}
+bash scripts/deploy.sh benchmark
+
+# export -> convert -> benchmark in one go
+bash scripts/deploy.sh all
+
+# Extra flags go to the module, e.g. a subset of models / precisions
+bash scripts/deploy.sh convert --task segmentation --models v3_large --precisions int8
+```
+
+Gradio demo (classification, segmentation, and live webcam tabs) running the same `.tflite` files:
+
+```bash
+bash scripts/deploy.sh app                            # http://127.0.0.1:7860
+bash scripts/deploy.sh app --host 0.0.0.0 --port 7861 # serve on the local network
+```
+
+Hugging Face Space: build a self-contained folder (LiteRT + Gradio only, no TensorFlow), then upload it with your own account:
+
+```bash
+bash scripts/deploy.sh space                          # -> outputs/deploy/hf_space/
+hf auth login
+hf upload <user>/<space> outputs/deploy/hf_space . --repo-type space
+```
+
+---
+
+## 7. Device Selection (`--device`)
 
 All evaluation, segmentation training, and benchmarking entrypoints accept `--device {auto,gpu,cpu}`:
 

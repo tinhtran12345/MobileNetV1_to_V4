@@ -15,7 +15,6 @@ FAMILY_ORDER = ["V1", "V2", "V3", "V4"]
 TEXT_COLOR = "#191919"
 MUTED_TEXT_COLOR = "#666666"
 GRID_COLOR = "#e5e5e5"
-SUSPECT_COLOR = "#9c9c9c"
 
 
 def find_result_files(results_root: Path, file_pattern: str, excluded_dir: Path) -> list[Path]:

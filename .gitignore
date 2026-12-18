@@ -17,3 +17,7 @@ __pycache__/
 logs/*
 
 data.zip
+
+report/
+
+src/deploy

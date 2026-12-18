@@ -63,6 +63,21 @@ These instructions apply throughout this project.
   │   │   ├── evaluate_garden_mobilenet_v4.py  # ImageNet eval of Model Garden MobileNetV4 (--converted_dir | --model_id)
   │   │   ├── benchmark_classification.py   # Classification params, TF profiler GMACs/FLOPs, and batch-1 GPU/CPU latency (V1-V4)
   │   │   └── summarize_classification.py   # Aggregate outputs/{keras,garden}_*/{eval_*,benchmark}.json into cls_summary.{md,csv}
+  │   ├── visualization/
+  │   │   ├── common.py                          # Result-file discovery (recursive under outputs/, skips backups), V1-V4 palette/markers, axis style, tables
+  │   │   ├── plot_classification.py             # ImageNet-1k charts: per-family V1-V4 plots, top-1 vs GMACs / params / latency (Pareto), summary.{csv,md}
+  │   │   ├── plot_segmentation.py               # VOC charts: mIoU, per-class IoU heatmap, training curves, mIoU vs cost / vs ImageNet top-1, summary.{csv,md}
+  │   │   ├── visualize_classification_images.py # Top-3 predictions of the 7 deployed classifiers on ImageNet val samples (cls_samples.{png,csv})
+  │   │   └── visualize_segmentation_images.py   # Masks of the 8 trained LR-ASPP models on VOC val samples (seg_samples.{png,csv})
+  │   ├── deploy/                  # Not committed (.gitignore)
+  │   │   ├── model_zoo.py           # Deployed models (7 classifiers, 7 LR-ASPP + V4 ConvLarge for the report), DEFAULT_SEG_RUNS_DIR = outputs
+  │   │   ├── preprocess.py          # Shared pre/post-processing: classification center crop, segmentation gray padding; [0, 255] RGB input
+  │   │   ├── export_models.py       # Step 1-2: SavedModels ([1, S, S, 3] in [0, 255]) + model_card.json -> outputs/deploy/saved_models/
+  │   │   ├── convert_tflite.py      # Step 3: TFLite fp32 / fp16 / int8 (calibrated) + agreement check -> outputs/deploy/tflite/
+  │   │   ├── tflite_runtime.py      # TFLiteModel: LiteRT interpreter wrapper (XNNPACK when accepted)
+  │   │   ├── benchmark_tflite.py    # Step 5: TFLite CPU latency (median / p90, 1 and 4 threads) -> outputs/deploy/tflite_benchmark.{csv,md}
+  │   │   ├── app_gradio.py          # Step 6: Gradio demo (classification, segmentation, webcam tabs) on the TFLite models
+  │   │   └── package_hf_space.py    # Hugging Face Space folder (LiteRT + Gradio, no TensorFlow) -> outputs/deploy/hf_space/
   │   └── train/
   │       └── train.py             # Placeholder (docstring only)
   ├── scripts/
@@ -71,8 +86,17 @@ These instructions apply throughout this project.
   │   ├── benchmark_cls.sh                  # Benchmark classification params, GMACs, and GPU/CPU latency (main | v1 | v2 | v3 | v4 | all)
   │   ├── train_seg.sh                      # Train PASCAL VOC 2012 LR-ASPP segmentation configs (<config> | all)
   │   ├── eval_seg.sh                       # Evaluate PASCAL VOC 2012 val mIoU (<config> | all)
-  │   └── benchmark_seg.sh                  # Benchmark segmentation params, GMACs, and GPU/CPU latency (<config> | all)
-  ├── outputs/                     # Run results, e.g. outputs/<model>/{eval_*,benchmark}.json, outputs/{cls,seg}_summary.{md,csv} (not committed)
+  │   ├── benchmark_seg.sh                  # Benchmark segmentation params, GMACs, and GPU/CPU latency (<config> | all)
+  │   ├── seg/                              # common.sh + run_<model>.sh per config: [all | train | eval | benchmark], logs to outputs/seg_<model>/logs/
+  │   ├── plot_results.sh                   # Charts & tables -> outputs/visualization/ (all | classification | segmentation | classification_images | segmentation_images)
+  │   ├── deploy.sh                         # src.deploy steps (export | convert | benchmark | app | space | all)
+  │   └── visualize_results.sh              # Obsolete, fully commented out (replaced by plot_results.sh)
+  ├── outputs/                     # Run results (not committed), one folder per run directly under outputs/:
+  │   ├── keras_mobilenet_*/, garden_mobilenetv4_*/  # eval_tfrecord_<date>.json, benchmark.json
+  │   ├── seg_mobilenet_<backbone>/                  # config.yaml, {final,latest}.weights.h5, backup/, train_log.csv, eval.json, benchmark.json, logs/
+  │   ├── visualization/{classification,segmentation}/  # PNG charts, summary.{csv,md}, *_samples.{png,csv}
+  │   └── deploy/                                    # saved_models/, tflite/, tflite_benchmark.{csv,md}, imagenet_labels.txt, hf_space/
+  ├── report/                      # Written report report.md / report_en.md + figures/{classification,segmentation}/ (not committed)
   ├── logs/                        # Daily change logs (not committed)
   ├── requirements.txt             # Pinned packages
   └── README.md                    # Setup and run commands

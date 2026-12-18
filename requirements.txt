@@ -29,3 +29,6 @@ tqdm
 matplotlib
 pandas
 scikit-learn
+
+# Deployment demo (src/deploy/app_gradio.py)
+gradio==6.33.1
